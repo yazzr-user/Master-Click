@@ -1,23 +1,24 @@
 
-name: Build Android APKs
+name: Build Debug APK
 
 on:
   push:
     branches:
       - main
       - master
+
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-debug-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    name: Build Debug and Release APK
+    name: Build Android Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -35,15 +36,16 @@ jobs:
 
       - name: Verify project
         run: |
-          if [ ! -f gradlew ]; then
-            echo "ERROR: Gradle Wrapper not found!"
+          test -f gradlew || {
+            echo "ERROR: Gradle Wrapper not found"
             exit 1
-          fi
+          }
 
-          if [ ! -f app/build.gradle ] && [ ! -f app/build.gradle.kts ]; then
-            echo "ERROR: App module Gradle file not found!"
+          test -f app/build.gradle ||
+          test -f app/build.gradle.kts || {
+            echo "ERROR: App module not found"
             exit 1
-          fi
+          }
 
           chmod +x gradlew
 
@@ -51,73 +53,34 @@ jobs:
         run: |
           touch .env
 
-      - name: Build Debug and Release
+      - name: Build Debug APK
         run: |
-          ./gradlew \
-            :app:assembleDebug \
-            :app:assembleRelease \
+          ./gradlew :app:assembleDebug \
             --no-daemon \
             --stacktrace
 
-      - name: Prepare Release signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Verify APK
         run: |
-          set -e
+          APK="app/build/outputs/apk/debug/app-debug.apk"
 
-          if [ -z "$KEYSTORE_BASE64" ] || \
-             [ -z "$KEYSTORE_PASSWORD" ] || \
-             [ -z "$KEY_ALIAS" ] || \
-             [ -z "$KEY_PASSWORD" ]; then
-            echo "ERROR: Android signing secrets are missing."
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK not generated"
             exit 1
           fi
 
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "APK successfully generated"
+          ls -lh "$APK"
 
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" \
             -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
 
-          RELEASE_UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-
-          if [ ! -f "$RELEASE_UNSIGNED" ]; then
-            echo "ERROR: Unsigned release APK not found."
-            find app/build/outputs/apk -type f -name "*.apk"
-            exit 1
-          fi
-
-          "$BUILD_TOOLS/zipalign" -f -p 4 \
-            "$RELEASE_UNSIGNED" \
-            "$RUNNER_TEMP/app-release-aligned.apk"
-
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/release.keystore" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --out app/build/outputs/apk/release/app-release.apk \
-            "$RUNNER_TEMP/app-release-aligned.apk"
-
-          "$BUILD_TOOLS/apksigner" verify --verbose \
-            app/build/outputs/apk/release/app-release.apk
-
-          rm -f "$RUNNER_TEMP/release.keystore"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v6
         with:
-          name: Android-Debug-APK
+          name: Android-8-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v6
-        with:
-          name: Android-Release-APK
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 90
+          
