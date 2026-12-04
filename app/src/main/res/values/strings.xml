@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Sonic Auto Clicker Max</string>
+    <string name="accessibility_service_description">Sonic Auto Clicker Max uses Accessibility to inspect UI text, verify automation conditions, and perform user-configured clicks inside explicitly selected target apps.</string>
+    <string name="widget_description">Quick status and validated start/stop/pause controls for Sonic Auto Clicker Max.</string>
+    <string name="notification_channel_automation">Active Automation Service</string>
+    <string name="notification_channel_alerts">Automation Alerts &amp; Warnings</string>
+</resources>

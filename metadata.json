@@ -1,0 +1,6 @@
+{
+  "name": "Sonic Auto Clicker Max",
+  "description": "Universal device-adaptive Android hybrid automation platform combining Accessibility and ML Kit OCR detection, visual region selection, condition builder, cost simulator, hardware benchmarking, floating control widget, and full UI customization studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
